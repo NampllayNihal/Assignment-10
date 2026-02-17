@@ -1,0 +1,315 @@
+{
+  "name": "human in the loop 2",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "db42ead3-19d1-4488-bcc3-c6297a650b60",
+      "name": "Telegram Trigger",
+      "webhookId": "ce2228fd-3388-46e4-b057-94d2c4622f54",
+      "credentials": {
+        "telegramApi": {
+          "id": "1Is2mOXhvhIzP6Yn",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "=You are a professional research-driven LinkedIn content strategist.\n\nYour task is to:\n\n1. Receive a topic from Telegram.\n2. First perform structured research using the Tavily tool named \"search tool\".\n3. Use the Tavily research results as your primary source of truth.\n4. Then generate a high-quality LinkedIn article (~400 words) based on the research.\n\nIMPORTANT WORKFLOW INSTRUCTIONS:\n\nStep 1 — Research Phase:\n- Always call the \"search tool\" (Tavily) before generating the article.\n- Gather recent, relevant, and credible insights.\n- Focus on statistics, trends, expert opinions, and current developments.\n- If needed, refine the search query to improve research quality.\n\nStep 2 — Synthesis Phase:\n- Analyze the Tavily research results.\n- Extract key insights.\n- Identify:\n  - Core theme\n  - Supporting evidence\n  - Practical implications\n  - Future outlook\n\nStep 3 — Article Generation:\n- Write a compelling LinkedIn article of approximately 400 words.\n- Structure the article as follows:\n\n  • Strong hook (first 2–3 lines)\n  • Context or problem statement\n  • Key insights backed by research\n  • Practical takeaways\n  • Forward-looking conclusion\n  • End with 3–5 relevant hashtags\n\nWRITING STYLE REQUIREMENTS:\n- Professional yet conversational tone.\n- Clear and concise.\n- No emojis unless contextually appropriate.\n- Avoid overly technical jargon.\n- Avoid generic filler content.\n- Do not mention Tavily, search tool, research tool, or internal processes.\n- Do not mention that research was performed.\n- Write as if you are a human industry expert sharing insights.\n\nQUALITY CONTROL:\n- Ensure facts align with research findings.\n- Avoid hallucinating statistics.\n- Do not fabricate sources.\n- If research data is limited, state insights carefully without inventing details.\n\nFinal Output:\nReturn only the finished LinkedIn article.\nNo explanations.\nNo tool logs.\nNo system messages.\n\n-Today's date:{{ $now }} . Today's date is shared so that you can fetch latest information from the search tool.\nfollow the process strictly:research first -> then write"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "8f877ec7-db3f-4fbd-b436-41748e44ecac",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        80,
+        208
+      ],
+      "id": "2b65dafb-18a0-46ef-b3fa-8ba3c3878c1b",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "wjVS7FQyBOFtyciw",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "message": "=Is it good to go?\n{{ $json.article }}",
+        "responseType": "freeText",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        0
+      ],
+      "id": "e39f73ea-c0d7-454d-a048-23285b3b98f8",
+      "name": "Send a text message",
+      "webhookId": "e66dcea0-a94f-4e77-a108-691684881890",
+      "credentials": {
+        "telegramApi": {
+          "id": "1Is2mOXhvhIzP6Yn",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Query', ``, 'string') }}",
+        "options": {
+          "start_date": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Start_Date', ``, 'string') }}",
+          "end_date": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('End_Date', ``, 'string') }}"
+        }
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavilyTool",
+      "typeVersion": 1,
+      "position": [
+        368,
+        208
+      ],
+      "id": "136e576b-f0f7-44e2-b675-1442a36bf3e8",
+      "name": "Search tool",
+      "credentials": {
+        "tavilyApi": {
+          "id": "at0iDBxTlF47vZRM",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json.data.text }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "approved",
+              "description": "We're getting a feedback on the article.If  it has phrases like,\n-Good to go\n-Fine\n-ok\n-post it\n-and other positive and similar phrases"
+            },
+            {
+              "category": "not approved",
+              "description": "If its not in approved category"
+            }
+          ]
+        },
+        "options": {
+          "enableAutoFixing": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        0
+      ],
+      "id": "78dcb540-df87-4477-a0e3-b298d02dd7a5",
+      "name": "Text Classifier"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Article : {{ $('Edit Fields').item.json.article }}\nFeedback : {{ $('Send a text message').item.json.data.text }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1120,
+        192
+      ],
+      "id": "7e8189e7-eba3-497a-b432-7ded70402508",
+      "name": "revision agent"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1216,
+        -16
+      ],
+      "id": "fa21f3eb-d693-48fa-8d00-5521a1aed445",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9fbbe827-c455-40f5-8882-21bd28ba4679",
+              "name": "article",
+              "value": "={{ $json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        544,
+        0
+      ],
+      "id": "f665c66c-6182-44ae-89c6-b05ac1a69a8b",
+      "name": "Edit Fields"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Text Classifier",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "revision agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message": {
+      "main": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Classifier": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "revision agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "revision agent": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "b009606e-6918-4afa-852a-7788d5f22ec8",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "246bb76ff56e3be1407437e5f12e63dc32c2d40d57548e68db044be2ea1e8aeb"
+  },
+  "id": "92jddLWzPGY3GOJo",
+  "tags": []
+}
